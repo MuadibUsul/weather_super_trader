@@ -1,0 +1,2 @@
+"""External signer service app."""
+

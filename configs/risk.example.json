@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "max_position_per_market": 100.0,
+    "max_total_exposure": 2000.0,
+    "max_orders_per_min": 120,
+    "price_deviation_guard": 0.05,
+    "max_open_orders": 50,
+    "daily_loss_limit": 500.0,
+    "circuit_consecutive_failures": 3,
+    "circuit_ws_disconnect_sec": 30
+  }
+}
+

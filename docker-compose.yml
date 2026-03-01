@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: wst_postgres
+    environment:
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: trader
+      POSTGRES_DB: trader
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trader -d trader"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: wst_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  signer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wst_signer
+    command: ["python", "-m", "apps.signer"]
+    environment:
+      SIGNER_HOST: "0.0.0.0"
+      SIGNER_PORT: "8600"
+      SIGNER_LOG_LEVEL: "INFO"
+      SIGNER_AUTH_TOKEN: "dev-signer-token"
+      SIGNER_KEY_PROVIDER: "local"
+      SIGNER_PRIVATE_KEY_CIPHERTEXT: "plain:0x59c6995e998f97a5a0044966f094538e5f8e4d95b5f5a2f9f0d6f0f5d5f8f6b7"
+      SIGNER_AUDIT_LOG_PATH: "/app/logs/signer_audit.log"
+    ports:
+      - "8600:8600"
+    volumes:
+      - ./logs:/app/logs
+
+  trader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wst_trader
+    command: ["python", "-m", "apps.trader"]
+    environment:
+      TRADER_MODE: "paper"
+      TRADER_LOG_LEVEL: "INFO"
+      TRADER_JSON_LOGGING: "true"
+      TRADER_METRICS_BACKEND: "prometheus"
+      TRADER_METRICS_PORT: "9100"
+      TRADER_MARKET_DATA_ADAPTER: "mock"
+      TRADER_EXECUTION_ADAPTER: "simulated"
+      TRADER_RUN_SECONDS: "3600"
+      TRADER_EXTERNAL_SIGNER_ENABLED: "true"
+      TRADER_EXTERNAL_SIGNER_BASE_URL: "http://signer:8600"
+      TRADER_EXTERNAL_SIGNER_TOKEN: "dev-signer-token"
+      TRADER_RISK_CONFIG_PATH: "/app/configs/risk.example.yaml"
+    ports:
+      - "9100:9100"
+    volumes:
+      - ./logs:/app/logs
+      - ./configs:/app/configs
+      - ./reports:/app/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      signer:
+        condition: service_started
+
+volumes:
+  pgdata:
+  redisdata:
+

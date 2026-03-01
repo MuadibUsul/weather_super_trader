@@ -1,0 +1,2 @@
+"""Backtester app package."""
+
